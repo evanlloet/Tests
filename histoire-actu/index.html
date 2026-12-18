@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'histoire d'Actu</title>
+<meta name="description" content="Frise et carte interactives : comment des journaux de pays sont devenus un réseau d'une centaine de rédactions, 400 journalistes et un maillage national.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main>
+  <section class="story" aria-label="L'histoire d'Actu, chapitre par chapitre">
+    <div class="panel" id="panel">
+      <div class="panel-head">
+        <p class="periode" id="periode" aria-live="polite">1999 → 2026</p>
+        <p class="jauge" id="jauge"></p>
+      </div>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Modèle d'organisation" hidden>
+        <button type="button" role="radio" id="mode-reseau" data-mode="reseau" aria-checked="true">Réseau Actu</button>
+        <button type="button" role="radio" id="mode-central" data-mode="central" aria-checked="false">Modèle centralisé</button>
+      </div>
+      <div class="map-wrap">
+        <svg id="carte" role="group" aria-label="Carte de France du réseau" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="hachures" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="9" height="9" class="hach-fond"/>
+              <line x1="0" y1="0" x2="0" y2="9" class="hach-trait"/>
+            </pattern>
+          </defs>
+          <g id="g-deps"></g>
+          <g id="g-liens"></g>
+          <g id="g-central"></g>
+          <g id="g-pulses"></g>
+          <g id="g-points"></g>
+          <g id="g-labels" aria-hidden="true"></g>
+        </svg>
+        <p class="map-caption" id="caption"></p>
+      </div>
+      <div class="fiche" id="fiche" hidden></div>
+      <ul class="key" aria-label="Types de titres">
+        <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><circle r="4.5" class="k-plein"/></svg>Hebdo payant</li>
+        <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.8" class="k-creux"/></svg>Gratuit</li>
+        <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><rect x="-4.2" y="-4.2" width="8.4" height="8.4" class="k-plein"/></svg>Quotidien</li>
+        <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><rect x="-3.6" y="-3.6" width="7.2" height="7.2" transform="rotate(45)" class="k-plein"/></svg>Rédaction web</li>
+      </ul>
+      <nav class="rail" aria-label="Frise chronologique">
+        <button type="button" id="play" aria-pressed="false">Lecture</button>
+        <ol id="rail"></ol>
+      </nav>
+    </div>
+
+    <div class="steps">
+      <div class="proto" role="note">
+        <p><strong>Prototype de travail.</strong> Dates, chiffres et lieux à valider par la rédaction avant publication.</p>
+        <button type="button" id="relecture" aria-pressed="false">Afficher les points à vérifier</button>
+      </div>
+      <div id="steps"></div>
+      <noscript><p class="step">Activez JavaScript pour parcourir la frise et la carte.</p></noscript>
+    </div>
+  </section>
+
+  <section class="band chiffres" id="chiffres" aria-labelledby="t-chiffres">
+    <div class="inner">
+    <h2 id="t-chiffres">Le réseau en chiffres</h2>
+    <ul class="figures" id="figures"></ul>
+    <div class="audience">
+      <h3>Visites mensuelles d'actu.fr</h3>
+      <div id="audience"></div>
+    </div>
+    </div>
+  </section>
+
+  <section class="band" id="explorer" aria-labelledby="t-explorer">
+    <div class="inner">
+    <h2 id="t-explorer">Explorer le réseau</h2>
+    <p class="lede" id="explorer-intro"></p>
+    <label class="search" for="recherche">Chercher une ville, un titre ou un département
+      <input type="search" id="recherche" autocomplete="off" placeholder="Ex. : Toulouse, Le Perche, 61">
+    </label>
+    <div class="scroll">
+      <table class="stack" id="table-lieux">
+        <thead><tr><th scope="col">Ville</th><th scope="col">Dép.</th><th scope="col">Titres</th><th scope="col">Type</th><th scope="col">Arrivée</th><th scope="col"><span class="sr">Carte</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="vide" id="vide" hidden>Aucun lieu ne correspond.</p>
+    </div>
+  </section>
+
+  <section class="band methode" id="methode" aria-labelledby="t-methode">
+    <div class="inner">
+    <h2 id="t-methode">Méthode et sources</h2>
+    <p>Cette frise croise des articles de presse professionnelle, des pages encyclopédiques et les communiqués du groupe. Quand deux sources divergent, l'écart est signalé dans le chapitre concerné. Le bouton « Afficher les points à vérifier » montre le statut de chaque information.</p>
+    <ul class="sources" id="sources"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="band pied">
+  <p class="inner">Contours des départements : IGN Admin Express (Licence Ouverte), via france-geojson. Le « modèle centralisé » est un schéma de comparaison, il ne décrit aucune entreprise réelle.</p>
+</footer>
+
+<script src="data/carte-france.js"></script>
+<script src="data/chronologie.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

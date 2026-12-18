@@ -12,7 +12,7 @@ const config = [
     },
   },
   {
-    ignores: [".next/**", "node_modules/**", "drizzle/**", "public/vendor/**", "next-env.d.ts"],
+    ignores: [".next/**", "node_modules/**", "drizzle/**", "public/vendor/**", "next-env.d.ts", "histoire-actu/**"],
   },
 ];
 
