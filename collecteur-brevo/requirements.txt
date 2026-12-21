@@ -1,0 +1,6 @@
+requests>=2.31
+python-dotenv>=1.0
+duckdb>=1.1
+# Facultatif, pour ranger les clés dans le trousseau du système plutôt que dans .env :
+# keyring>=25
+# Pour lancer les tests : pytest>=8

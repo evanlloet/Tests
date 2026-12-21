@@ -1,0 +1,13 @@
+# Secrets : clé du compte maître et clés des sous-comptes
+.env
+.env.*
+!.env.example
+
+# Données collectées (comptages, journaux) : jamais versionnées
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
