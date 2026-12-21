@@ -14,7 +14,7 @@ Tout le texte, les dates, les lieux, les chiffres et les sources sont dans `data
 - Ajouter un lieu : une ligne dans `lieux` (ville, département, latitude, longitude, type, titres,
   année d'arrivée, chapitre où il apparaît, statut de vérification, sources).
 - Ajouter un événement : une ligne dans `evenements` du chapitre concerné.
-- Statuts : `source`, `a_verifier`, `a_completer`. Le bouton « Afficher les points à vérifier » de la page les montre.
+- Statuts : `source`, `a_verifier`, `a_completer`. L'interrupteur « Points à vérifier » de la page les montre.
 
 La console du navigateur signale une source ou un chapitre inconnu.
 

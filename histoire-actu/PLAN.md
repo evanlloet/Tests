@@ -73,7 +73,7 @@ Après le récit, trois bandes : **Le réseau en chiffres** (5 chiffres sourcés
 - clic ou touche Entrée sur un point : fiche avec ville, titres, type, date d'arrivée dans le groupe et sources ;
 - lien vers la liste complète des lieux.
 
-**Mode relecture :** le bouton « Afficher les points à vérifier » colore chaque information (sourcé, à vérifier, à compléter) et entoure en pointillés les lieux incertains sur la carte. C'est l'outil de travail de la phase de validation.
+**Mode relecture :** l'interrupteur « Points à vérifier », en haut du récit, colore chaque information (sourcé, à vérifier, à compléter) et entoure en pointillés les lieux incertains sur la carte. C'est l'outil de travail de la phase de validation.
 
 ---
 

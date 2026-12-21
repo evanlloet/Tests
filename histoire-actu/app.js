@@ -147,7 +147,9 @@
     .join("");
   const stepEls = $$(".step[data-i]", steps);
 
-  $("#rail").innerHTML = chapitres.map((c, i) => `<li><button type="button" data-aller="${i}">${esc(c.rail)}</button></li>`).join("");
+  $("#rail").innerHTML = chapitres
+    .map((c, i) => `<li><button type="button" data-aller="${i}" aria-label="${esc(c.periode)} : ${esc(c.titre)}"><span class="jalon" aria-hidden="true"></span><span class="lib">${esc(c.rail)}</span></button></li>`)
+    .join("");
   const railBtns = $$("#rail button");
 
   /* ---------- Carte ---------- */
@@ -156,6 +158,7 @@
   svg.setAttribute("viewBox", C.viewBox);
   $("#g-deps").innerHTML = C.departements.map((d) => `<path class="dep" data-code="${esc(d.code)}" d="${esc(d.d)}"><title>${esc(d.nom)}</title></path>`).join("");
   const depEls = new Map($$("#g-deps path").map((p) => [p.dataset.code, p]));
+  $("#g-ombre").innerHTML = C.departements.map((d) => `<path d="${esc(d.d)}"/>`).join("");
 
   const forme = (type) =>
     type === "quotidien"
@@ -389,15 +392,25 @@
     const c = chapitres[i];
     if (!c.final && mode === "central") choisirMode("reseau", false);
     $("#modes").hidden = !c.final;
+    panel.classList.toggle("final", !!c.final);
     railBtns.forEach((b, k) => {
       if (k === i) b.setAttribute("aria-current", "step");
       else b.removeAttribute("aria-current");
-      b.classList.toggle("passe", k < i);
+      b.parentElement.classList.toggle("passe", k < i);
+      b.parentElement.classList.toggle("actif", k === i);
+    });
+    stepEls.forEach((el, k) => {
+      el.classList.toggle("actif", k === i);
+      el.classList.toggle("passe", k < i);
     });
     const ol = $("#rail");
-    const b = railBtns[i];
-    ol.scrollTo({ left: b.offsetLeft - ol.offsetLeft - ol.clientWidth / 2 + b.offsetWidth / 2, behavior: calme.matches ? "auto" : "smooth" });
-    $("#periode").textContent = c.periode;
+    const jalon = railBtns[i].parentElement; // le <li>, positionné dans la frise
+    ol.scrollTo({ left: jalon.offsetLeft - ol.clientWidth / 2 + jalon.offsetWidth / 2, behavior: calme.matches ? "auto" : "smooth" });
+    const periode = $("#periode");
+    periode.textContent = c.periode;
+    periode.classList.toggle("bascule", false);
+    void periode.offsetWidth;
+    periode.classList.toggle("bascule", true);
     $("#jauge").innerHTML = c.jauge ? `<strong>${esc(c.jauge.valeur)}</strong> ${esc(c.jauge.texte)}` : "";
     fermerFiche();
     dessiner(etatDe(i));
@@ -448,12 +461,10 @@
     clearInterval(lecture);
     lecture = 0;
     play.setAttribute("aria-pressed", "false");
-    play.textContent = "Lecture";
   }
   play.addEventListener("click", () => {
     if (lecture) return stop();
     play.setAttribute("aria-pressed", "true");
-    play.textContent = "Pause";
     aller(actif >= FIN ? 1 : actif + 1);
     lecture = setInterval(() => {
       if (actif >= FIN) stop();
@@ -497,8 +508,7 @@
   const relecture = $("#relecture");
   relecture.addEventListener("click", () => {
     const on = document.body.classList.toggle("relecture");
-    relecture.setAttribute("aria-pressed", String(on));
-    relecture.textContent = on ? "Masquer les points à vérifier" : "Afficher les points à vérifier";
+    relecture.setAttribute("aria-checked", String(on));
   });
 
   /* ---------- Bandes basses : chiffres, exploration, sources ---------- */

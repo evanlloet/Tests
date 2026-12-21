@@ -55,7 +55,7 @@ window.ACTU_DATA = {
     },
     {
       id: "avant",
-      rail: "Avant 1999",
+      rail: "Avant",
       periode: "Avant 1999",
       titre: "Le temps des journaux de pays",
       textes: [
@@ -89,7 +89,7 @@ window.ACTU_DATA = {
     },
     {
       id: "2001",
-      rail: "2001-07",
+      rail: "2001",
       periode: "2001 – 2007",
       titre: "L'Ouest se structure",
       textes: [
@@ -106,7 +106,7 @@ window.ACTU_DATA = {
     },
     {
       id: "2009",
-      rail: "2009-13",
+      rail: "2009",
       periode: "2009 – 2013",
       titre: "La vague des indépendants",
       textes: [
@@ -124,7 +124,7 @@ window.ACTU_DATA = {
     },
     {
       id: "2014",
-      rail: "2014-16",
+      rail: "2014",
       periode: "2014 – 2016",
       titre: "Cap au sud, cap à l'est",
       textes: [
@@ -159,7 +159,7 @@ window.ACTU_DATA = {
     },
     {
       id: "villes",
-      rail: "2018-22",
+      rail: "2018",
       periode: "2018 – 2022",
       titre: "Les grandes villes",
       textes: [
@@ -178,7 +178,7 @@ window.ACTU_DATA = {
     },
     {
       id: "2023",
-      rail: "2023-24",
+      rail: "2023",
       periode: "2023 – 2024",
       titre: "Publihebdos devient Groupe actu",
       textes: [
@@ -196,7 +196,7 @@ window.ACTU_DATA = {
     },
     {
       id: "2025",
-      rail: "2025-26",
+      rail: "2025",
       periode: "2025 – 2026",
       titre: "Le réseau s'élargit et se raconte",
       textes: [

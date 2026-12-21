@@ -31,6 +31,7 @@
               <line x1="0" y1="0" x2="0" y2="9" class="hach-trait"/>
             </pattern>
           </defs>
+          <g id="g-ombre" aria-hidden="true"></g>
           <g id="g-deps"></g>
           <g id="g-liens"></g>
           <g id="g-central"></g>
@@ -48,15 +49,17 @@
         <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><rect x="-3.6" y="-3.6" width="7.2" height="7.2" transform="rotate(45)" class="k-plein"/></svg>Rédaction web</li>
       </ul>
       <nav class="rail" aria-label="Frise chronologique">
-        <button type="button" id="play" aria-pressed="false">Lecture</button>
+        <button type="button" id="play" aria-pressed="false" aria-label="Lecture automatique">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M6 3.5v13l11-6.5z"/><path class="i-pause" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg>
+        </button>
         <ol id="rail"></ol>
       </nav>
     </div>
 
     <div class="steps">
       <div class="proto" role="note">
-        <p><strong>Prototype de travail.</strong> Dates, chiffres et lieux à valider par la rédaction avant publication.</p>
-        <button type="button" id="relecture" aria-pressed="false">Afficher les points à vérifier</button>
+        <p><strong>Prototype</strong> · dates, chiffres et lieux à valider avant publication</p>
+        <button type="button" id="relecture" role="switch" aria-checked="false"><span class="interrupteur" aria-hidden="true"></span>Points à vérifier</button>
       </div>
       <div id="steps"></div>
       <noscript><p class="step">Activez JavaScript pour parcourir la frise et la carte.</p></noscript>
@@ -94,7 +97,7 @@
   <section class="band methode" id="methode" aria-labelledby="t-methode">
     <div class="inner">
     <h2 id="t-methode">Méthode et sources</h2>
-    <p>Cette frise croise des articles de presse professionnelle, des pages encyclopédiques et les communiqués du groupe. Quand deux sources divergent, l'écart est signalé dans le chapitre concerné. Le bouton « Afficher les points à vérifier » montre le statut de chaque information.</p>
+    <p>Cette frise croise des articles de presse professionnelle, des pages encyclopédiques et les communiqués du groupe. Quand deux sources divergent, l'écart est signalé dans le chapitre concerné. L'interrupteur « Points à vérifier », en haut du récit, montre le statut de chaque information.</p>
     <ul class="sources" id="sources"></ul>
     </div>
   </section>
