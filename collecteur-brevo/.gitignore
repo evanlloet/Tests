@@ -5,6 +5,7 @@
 
 # Données collectées (comptages, journaux) : jamais versionnées
 data/
+data_demo/
 
 # Python
 .venv/

@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emailing actu.fr : tableau de bord hebdomadaire</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bleu: #2E9FEF;          /* couleur actu : série principale, filets */
+    --bleu-texte: #1b64be;    /* même teinte, assez foncée pour du texte sur blanc */
+    --jaune: #FFD600;         /* couleur actu : points d'attention */
+    --jaune-pale: #FFF9D6;
+    --surface: #ffffff;
+    --plan: #f6f8fa;
+    --encre: #191919;
+    --encre-2: #5f5f5f;
+    --grille: #e7e7e7;
+    --axe: #c2c2c2;
+    --bord: rgba(11, 11, 11, 0.10);
+    --bon: #006c10;
+    --mauvais: #b3261e;
+    --s1: #2E9FEF; --s2: #f47230; --s3: #00b894; --s4: #6a4ce2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--encre);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a, .lien { color: var(--bleu-texte); }
+  .lien { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left;
+          text-decoration: underline; text-underline-offset: 2px; }
+  .lien:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--bleu-texte); outline-offset: 2px; }
+
+  #bandeau { background: var(--encre); color: #fff; text-align: center; padding: 8px 16px; font-weight: 600; }
+  header.page { border-top: 6px solid var(--bleu); padding: 24px 32px 12px; }
+  .surtitre { color: var(--encre-2); font-size: 13px; letter-spacing: .02em; }
+  h1 { font-size: 26px; margin: 4px 0 4px; }
+  #sous-titre { color: var(--encre-2); margin: 0; }
+  nav.sommaire { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 12px; font-size: 14px; }
+  main { padding: 0 32px 48px; max-width: 1400px; }
+  section { padding-top: 28px; }
+  h2 { font-size: 20px; margin: 0 0 4px; padding-top: 12px; border-top: 1px solid var(--grille); }
+  h3 { font-size: 16px; margin: 20px 0 8px; }
+  .note { color: var(--encre-2); font-size: 13px; margin: 0 0 12px; }
+  .vide { color: var(--encre-2); font-style: italic; }
+
+  /* Alertes */
+  .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+  .carte-alerte { background: var(--jaune-pale); border: 1px solid var(--bord); border-left: 6px solid var(--jaune);
+                  border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .carte-alerte h3 { margin: 0; font-size: 16px; }
+  .carte-alerte .groupe { color: var(--encre-2); font-size: 13px; }
+  .carte-alerte ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .carte-alerte li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; font-size: 14px; }
+  .pastille { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+              border-radius: 50%; background: var(--jaune); color: #0b0b0b; font-weight: 700; font-size: 12px;
+              border: 1px solid rgba(0,0,0,.25); margin-top: 1px; }
+  .carte-alerte .lien { align-self: flex-start; font-size: 14px; margin-top: 4px; }
+  .resume-alertes { margin: 4px 0 0; }
+
+  /* Tuiles */
+  .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+  .tuile { border: 1px solid var(--bord); border-radius: 6px; padding: 10px 12px; background: var(--surface); }
+  .tuile .lib { font-size: 13px; color: var(--encre-2); }
+  .tuile .val { font-size: 24px; font-weight: 600; margin: 2px 0; }
+  .delta { font-size: 13px; color: var(--encre-2); font-variant-numeric: tabular-nums; }
+  .delta.bon { color: var(--bon); } .delta.mauvais { color: var(--mauvais); }
+
+  /* Barre segmentée des sources */
+  .segmentee { display: flex; gap: 2px; height: 28px; margin: 8px 0 6px; }
+  .segment { border-radius: 4px; color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center;
+             padding-left: 6px; white-space: nowrap; overflow: visible; min-width: 0; }
+  .legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--encre-2); margin: 4px 0; }
+  .legende span { display: inline-flex; align-items: center; gap: 6px; }
+  .cle-rect { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .cle-ligne { width: 14px; height: 0; border-top: 2px solid; display: inline-block; }
+
+  /* Tableaux */
+  .filtres { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .filtres select, .filtres input[type=search] { font: inherit; padding: 5px 8px; border: 1px solid var(--axe);
+                                                 border-radius: 4px; background: #fff; }
+  .table-defile { overflow-x: auto; border: 1px solid var(--bord); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--grille); white-space: nowrap; }
+  th { background: var(--plan); font-weight: 600; text-align: left; position: sticky; top: 0; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  th button:focus-visible { outline: 2px solid var(--bleu-texte); }
+  th[aria-sort] button::after { content: "↕"; color: var(--axe); font-size: 11px; }
+  th[aria-sort="ascending"] button::after { content: "▲"; color: var(--encre); }
+  th[aria-sort="descending"] button::after { content: "▼"; color: var(--encre); }
+  tbody tr:hover { background: var(--plan); }
+  td .petit { color: var(--encre-2); font-size: 12px; margin-left: 4px; }
+  .badge { display: inline-flex; gap: 4px; align-items: center; background: var(--jaune); color: #0b0b0b;
+           border-radius: 10px; padding: 0 8px; font-weight: 600; font-size: 13px; }
+  .compte { color: var(--encre-2); font-size: 13px; margin: 6px 0 0; }
+
+  /* Fiche */
+  .entete-fiche { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  .entete-fiche h3 { font-size: 22px; margin: 8px 0 0; }
+  .graphiques { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 16px; margin-top: 12px; }
+  .graphique { border: 1px solid var(--bord); border-radius: 6px; padding: 12px 14px 8px; }
+  .graphique h4 { margin: 0 0 2px; font-size: 15px; }
+  .graphique .note { margin: 0 0 6px; }
+  .trace { width: 100%; }
+  svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--encre-2); font-variant-numeric: tabular-nums; }
+  svg .grille { stroke: var(--grille); stroke-width: 1; }
+  svg .axe { stroke: var(--axe); stroke-width: 1; }
+  svg .serie { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  svg .reference { stroke: var(--encre-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .curseur { stroke: var(--encre-2); stroke-width: 1; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--bleu-texte); }
+
+  #infobulle { position: fixed; z-index: 10; pointer-events: none; background: #fff; border: 1px solid var(--bord);
+               border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.12); padding: 8px 10px; font-size: 13px; min-width: 150px; }
+  #infobulle .titre { color: var(--encre-2); margin-bottom: 4px; }
+  #infobulle .rang { display: flex; align-items: center; gap: 8px; }
+  #infobulle strong { font-variant-numeric: tabular-nums; }
+  #infobulle .nom { color: var(--encre-2); }
+  footer { color: var(--encre-2); font-size: 13px; padding: 16px 32px 32px; border-top: 1px solid var(--grille); }
+  @media (max-width: 700px) { main, header.page, footer { padding-left: 16px; padding-right: 16px; }
+                              .graphiques { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="bandeau" hidden></div>
+<header class="page">
+  <div class="surtitre">actu.fr · Pôle Abonnements · Brevo</div>
+  <h1>Emailing : tableau de bord hebdomadaire</h1>
+  <p id="sous-titre"></p>
+  <nav class="sommaire" aria-label="Sections">
+    <a href="#a-regarder">Marques à regarder</a>
+    <a href="#global">Chiffres globaux</a>
+    <a href="#marques">Tous les sous-comptes</a>
+    <a href="#fiche">Fiche marque</a>
+  </nav>
+</header>
+<main>
+  <section id="a-regarder" aria-labelledby="t-alertes">
+    <h2 id="t-alertes">Les marques à regarder cette semaine</h2>
+    <p class="note resume-alertes" id="resume-alertes"></p>
+    <div class="cartes" id="cartes-alertes"></div>
+  </section>
+
+  <section id="global" aria-labelledby="t-global">
+    <h2 id="t-global">Chiffres globaux</h2>
+    <p class="note" id="note-global"></p>
+    <div class="tuiles" id="tuiles-global"></div>
+    <h3>Leads par source</h3>
+    <p class="note">Selon l'attribut CODEJEU, pour tous les sous-comptes.</p>
+    <div id="sources"></div>
+    <h3>Par groupe Brevo</h3>
+    <div class="table-defile"><table id="table-groupes"></table></div>
+  </section>
+
+  <section id="marques" aria-labelledby="t-marques">
+    <h2 id="t-marques">Tous les sous-comptes</h2>
+    <div class="filtres" role="group" aria-label="Filtres du tableau">
+      <label>Groupe <select id="filtre-groupe"><option value="">Tous</option></select></label>
+      <label>Marque <input type="search" id="filtre-nom" placeholder="Rechercher…"></label>
+      <label><input type="checkbox" id="filtre-alertes"> En alerte seulement</label>
+    </div>
+    <div class="table-defile"><table id="table-marques"></table></div>
+    <p class="compte" id="compte-marques"></p>
+  </section>
+
+  <section id="fiche" aria-labelledby="t-fiche">
+    <h2 id="t-fiche">Fiche marque</h2>
+    <div class="filtres"><label>Marque <select id="choix-marque"></select></label></div>
+    <div id="contenu-fiche"></div>
+  </section>
+</main>
+<footer id="pied"></footer>
+<div id="infobulle" role="tooltip" hidden></div>
+
+<script id="donnees" type="application/json">/*__DONNEES__*/{}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const NS = "http://www.w3.org/2000/svg";
+const nf = new Intl.NumberFormat("fr-FR");
+
+// ---------- formats ----------
+const F = {
+  entier: v => v == null ? "–" : nf.format(Math.round(v)),
+  pct: v => v == null ? "–" : (v * 100).toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "\u00a0%",
+  dec: v => v == null ? "–" : v.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1}),
+  compact: v => {
+    if (v == null) return "–";
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toLocaleString("fr-FR", {maximumFractionDigits: 1}) + "\u00a0M";
+    if (a >= 1e4) return (v / 1e3).toLocaleString("fr-FR", {maximumFractionDigits: 0}) + "\u00a0k";
+    return nf.format(Math.round(v));
+  },
+};
+const dateLongue = s => s ? new Date(s + "T00:00:00").toLocaleDateString("fr-FR") : "–";
+const dateCourte = s => s ? new Date(s + "T00:00:00").toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"}) : "";
+
+// Indicateurs : libellé, format, sens (1 = la hausse est bonne, -1 = la hausse est mauvaise, 0 = neutre)
+const M = {
+  nb_contacts: {lib: "Contacts", f: "entier", sens: 0},
+  nb_leads: {lib: "Leads", f: "entier", sens: 1},
+  nb_abonnes: {lib: "Abonnés", f: "entier", sens: 1},
+  nb_cesses: {lib: "Cessés", f: "entier", sens: -1},
+  campagnes_30j: {lib: "Campagnes (30 j)", f: "entier", sens: 0},
+  envoyes_30j: {lib: "Emails envoyés (30 j)", f: "entier", sens: 0},
+  pression_30j: {lib: "Pression (30 j)", f: "dec", sens: 0, aide: "emails envoyés par contact"},
+  taux_ouverture_30j: {lib: "Ouverture (30 j)", f: "pct", sens: 1},
+  taux_clic_30j: {lib: "Clic (30 j)", f: "pct", sens: 1},
+  taux_desinscription_30j: {lib: "Désinscription (30 j)", f: "pct", sens: -1},
+  taux_hard_bounce_30j: {lib: "Hard bounce (30 j)", f: "pct", sens: -1},
+};
+const SOURCES = [
+  {cle: "leads_newsletter", lib: "Newsletter (OP - Mediego)", c: "var(--s1)"},
+  {cle: "leads_achat_acte", lib: "Achat à l'acte", c: "var(--s2)"},
+  {cle: "leads_jeu_partenariat_rvp", lib: "Jeu, partenariat, RVP", c: "var(--s3)"},
+  {cle: "leads_origine_inconnue", lib: "Origine inconnue", c: "var(--s4)"},
+];
+
+// ---------- DOM sûr (textContent uniquement) ----------
+function el(tag, attrs, ...enfants) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "style") n.style.cssText = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const e of enfants.flat()) if (e != null && e !== false) n.append(e instanceof Node ? e : String(e));
+  return n;
+}
+function sv(tag, attrs) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) n.setAttribute(k, v);
+  return n;
+}
+function texteSvg(x, y, txt, ancre) {
+  const t = sv("text", {x, y, "text-anchor": ancre || "start"});
+  t.textContent = txt;
+  return t;
+}
+
+// ---------- évolution ----------
+function delta(cle, evol, ref) {
+  const m = M[cle];
+  if (evol == null || !D.date_precedente) return el("div", {class: "delta"}, D.date_precedente ? "pas de relevé comparable" : "premier relevé");
+  const fmt = m.f === "pct" ? v => (v * 100).toLocaleString("fr-FR", {maximumFractionDigits: 1, minimumFractionDigits: 1}) + "\u00a0pt"
+                            : m.f === "dec" ? F.dec : F.entier;
+  // Une variation qui s'affiche « 0 » une fois arrondie est traitée comme une stabilité.
+  const arrondi = m.f === "pct" ? Math.round(evol * 1000) / 1000 : m.f === "dec" ? Math.round(evol * 10) / 10 : Math.round(evol);
+  const signe = arrondi > 0 ? "+" : arrondi < 0 ? "−" : "";
+  const fleche = arrondi > 0 ? "▲" : arrondi < 0 ? "▼" : "=";
+  const classe = arrondi === 0 || m.sens === 0 ? "" : (arrondi > 0) === (m.sens > 0) ? "bon" : "mauvais";
+  return el("div", {class: "delta " + classe}, `${fleche} ${signe}${fmt(Math.abs(arrondi))} vs ${dateCourte(ref)}`);
+}
+
+// ---------- en-tête ----------
+function entete() {
+  if (D.bandeau) { const b = document.getElementById("bandeau"); b.textContent = D.bandeau; b.hidden = false; }
+  document.getElementById("sous-titre").textContent = D.date_precedente
+    ? `Relevé du ${dateLongue(D.date)}, comparé au relevé du ${dateLongue(D.date_precedente)}.`
+    : `Relevé du ${dateLongue(D.date)}. Premier relevé : les évolutions apparaîtront la semaine prochaine.`;
+  document.getElementById("pied").textContent =
+    `Généré le ${D.genere_le} à partir de l'API Brevo (lecture seule). Aucune donnée personnelle : ` +
+    `uniquement des comptages et des taux par sous-compte. Taux sur 30 jours calculés sur les campagnes ` +
+    `envoyées dans la période ; pression = emails envoyés ÷ contacts.`;
+}
+
+// ---------- alertes ----------
+function alertes() {
+  const zone = document.getElementById("cartes-alertes");
+  const parMarque = new Map();
+  for (const a of D.alertes) {
+    if (!parMarque.has(a.sous_compte_id)) parMarque.set(a.sous_compte_id, {nom: a.nom, groupe: a.groupe_nom, liste: []});
+    parMarque.get(a.sous_compte_id).liste.push(a);
+  }
+  const resume = document.getElementById("resume-alertes");
+  if (!parMarque.size) { resume.textContent = "Aucune alerte cette semaine."; return; }
+  const parType = {};
+  for (const a of D.alertes) parType[a.libelle] = (parType[a.libelle] || 0) + 1;
+  resume.textContent = `${D.alertes.length} alerte${D.alertes.length > 1 ? "s" : ""} sur ${parMarque.size} marque${parMarque.size > 1 ? "s" : ""} : ` +
+    Object.entries(parType).map(([l, n]) => `${l.toLowerCase()} (${n})`).join(", ") + ".";
+  const ordre = [...parMarque.entries()].sort((a, b) => b[1].liste.length - a[1].liste.length || a[1].nom.localeCompare(b[1].nom, "fr"));
+  for (const [id, m] of ordre) {
+    zone.append(el("article", {class: "carte-alerte"},
+      el("div", {}, el("h3", {}, m.nom), el("span", {class: "groupe"}, m.groupe || "")),
+      el("ul", {}, m.liste.map(a => el("li", {},
+        el("span", {class: "pastille", "aria-hidden": "true"}, "!"),
+        el("span", {}, el("strong", {}, a.libelle), " : ", a.message)))),
+      el("button", {class: "lien", type: "button", onclick: () => ouvrirFiche(id)}, "Voir la fiche")));
+  }
+}
+
+// ---------- chiffres globaux ----------
+function tuiles(zone, ligne) {
+  zone.replaceChildren(...Object.entries(M).map(([cle, m]) => el("div", {class: "tuile"},
+    el("div", {class: "lib", title: m.aide || null}, m.lib),
+    el("div", {class: "val"}, F[m.f](ligne[cle])),
+    delta(cle, ligne["evol_" + cle], ligne.date_precedente))));
+}
+
+function barreSources(zone, ligne) {
+  const total = SOURCES.reduce((s, x) => s + (ligne[x.cle] || 0), 0);
+  zone.replaceChildren();
+  if (!total) { zone.append(el("p", {class: "vide"}, "Aucun lead.")); return; }
+  const barre = el("div", {class: "segmentee", role: "img",
+    "aria-label": "Leads par source : " + SOURCES.map(s => `${s.lib} ${F.entier(ligne[s.cle])}`).join(", ")});
+  zone.append(barre);
+  const largeur = barre.clientWidth || 800;
+  for (const s of SOURCES) {
+    const v = ligne[s.cle] || 0;
+    if (!v) continue;
+    const part = v / total;
+    const txt = (part * 100).toLocaleString("fr-FR", {maximumFractionDigits: 0}) + "\u00a0%";
+    const seg = el("div", {class: "segment", style: `flex: ${part} 1 0; background: ${s.c}`, tabindex: 0,
+                           "aria-label": `${s.lib} : ${F.entier(v)} leads (${txt})`});
+    if (part * largeur > txt.length * 8 + 14) seg.textContent = txt;
+    survol(seg, () => [`${s.lib}`, [[s.c, F.entier(v) + " leads", txt]]], "rect");
+    barre.append(seg);
+  }
+  zone.append(el("div", {class: "legende"}, SOURCES.map(s =>
+    el("span", {}, el("i", {class: "cle-rect", style: `background:${s.c}`}), s.lib))));
+  zone.append(el("details", {}, el("summary", {}, "Voir les valeurs"),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Source"), el("th", {class: "num"}, "Leads"), el("th", {class: "num"}, "Part"))),
+      el("tbody", {}, SOURCES.map(s => el("tr", {}, el("td", {}, s.lib), el("td", {class: "num"}, F.entier(ligne[s.cle])),
+        el("td", {class: "num"}, F.pct((ligne[s.cle] || 0) / total))))))));
+}
+
+// ---------- tableaux triables ----------
+function tableTriable(table, colonnes, lignes, etat, apresRendu) {
+  const rendre = () => {
+    const col = colonnes.find(c => c.cle === etat.cle);
+    const tri = [...lignes].sort((a, b) => {
+      const va = col.valeur ? col.valeur(a) : a[col.cle], vb = col.valeur ? col.valeur(b) : b[col.cle];
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      const r = typeof va === "string" ? va.localeCompare(vb, "fr") : va - vb;
+      return etat.sens * r;
+    });
+    table.replaceChildren(
+      el("thead", {}, el("tr", {}, colonnes.map(c => el("th", {
+          class: c.num ? "num" : null, scope: "col",
+          "aria-sort": c.cle === etat.cle ? (etat.sens > 0 ? "ascending" : "descending") : "none"},
+        el("button", {type: "button", onclick: () => {
+          etat.sens = etat.cle === c.cle ? -etat.sens : (c.num ? -1 : 1); etat.cle = c.cle; rendre(); }}, c.lib))))),
+      el("tbody", {}, tri.map(l => el("tr", {}, colonnes.map(c => el("td", {class: c.num ? "num" : null}, c.cellule(l)))))));
+    if (apresRendu) apresRendu(tri);
+  };
+  rendre();
+  return rendre;
+}
+
+function avecEvol(cle) {
+  return l => {
+    const e = l["evol_" + cle];
+    const frag = [F[M[cle].f](l[cle])];
+    if (e != null && e !== 0 && D.date_precedente) frag.push(el("span", {class: "petit"}, (e > 0 ? "+" : "−") + F.entier(Math.abs(e))));
+    return frag;
+  };
+}
+
+const colsMesures = [
+  {cle: "nb_contacts", lib: "Contacts", num: true, cellule: l => F.entier(l.nb_contacts)},
+  {cle: "nb_leads", lib: "Leads", num: true, cellule: avecEvol("nb_leads")},
+  {cle: "nb_abonnes", lib: "Abonnés", num: true, cellule: avecEvol("nb_abonnes")},
+  {cle: "nb_cesses", lib: "Cessés", num: true, cellule: l => F.entier(l.nb_cesses)},
+  {cle: "campagnes_30j", lib: "Campagnes 30 j", num: true, cellule: l => F.entier(l.campagnes_30j)},
+  {cle: "pression_30j", lib: "Pression 30 j", num: true, cellule: l => F.dec(l.pression_30j)},
+  {cle: "taux_ouverture_30j", lib: "Ouverture", num: true, cellule: l => F.pct(l.taux_ouverture_30j)},
+  {cle: "taux_clic_30j", lib: "Clic", num: true, cellule: l => F.pct(l.taux_clic_30j)},
+  {cle: "taux_desinscription_30j", lib: "Désinscr.", num: true, cellule: l => F.pct(l.taux_desinscription_30j)},
+  {cle: "taux_hard_bounce_30j", lib: "Hard bounce", num: true, cellule: l => F.pct(l.taux_hard_bounce_30j)},
+];
+
+function tableGroupes() {
+  const cols = [
+    {cle: "groupe_nom", lib: "Groupe", cellule: l => l.groupe_nom},
+    {cle: "nb_sous_comptes", lib: "Sous-comptes", num: true,
+     cellule: l => l.nb_sous_comptes_complets < l.nb_sous_comptes
+       ? [F.entier(l.nb_sous_comptes), el("span", {class: "petit", title: "sous-comptes lus entièrement"}, `(${l.nb_sous_comptes_complets} complets)`)]
+       : F.entier(l.nb_sous_comptes)},
+    ...colsMesures,
+  ];
+  tableTriable(document.getElementById("table-groupes"), cols, D.groupes, {cle: "groupe_nom", sens: 1});
+}
+
+function tableMarques() {
+  const selGroupe = document.getElementById("filtre-groupe");
+  [...new Set(D.sous_comptes.map(s => s.groupe_nom))].sort((a, b) => a.localeCompare(b, "fr"))
+    .forEach(g => selGroupe.append(el("option", {value: g}, g)));
+  const cols = [
+    {cle: "nom", lib: "Marque", cellule: l => el("button", {class: "lien", type: "button", onclick: () => ouvrirFiche(l.sous_compte_id)}, l.nom)},
+    {cle: "groupe_nom", lib: "Groupe", cellule: l => l.groupe_nom},
+    ...colsMesures,
+    {cle: "nb_alertes", lib: "Alertes", num: true,
+     cellule: l => l.nb_alertes ? el("span", {class: "badge"}, el("span", {"aria-hidden": "true"}, "!"), String(l.nb_alertes)) : ""},
+  ];
+  const etat = {cle: "nb_alertes", sens: -1};
+  const table = document.getElementById("table-marques");
+  const compte = document.getElementById("compte-marques");
+  const filtrer = () => {
+    const g = selGroupe.value, q = document.getElementById("filtre-nom").value.trim().toLowerCase();
+    const seulAlertes = document.getElementById("filtre-alertes").checked;
+    const lignes = D.sous_comptes.filter(s => (!g || s.groupe_nom === g) && (!q || s.nom.toLowerCase().includes(q))
+                                              && (!seulAlertes || s.nb_alertes > 0));
+    tableTriable(table, cols, lignes, etat, tri =>
+      compte.textContent = `${tri.length} sous-compte${tri.length > 1 ? "s" : ""} affiché${tri.length > 1 ? "s" : ""} sur ${D.sous_comptes.length}.`);
+  };
+  selGroupe.addEventListener("change", filtrer);
+  document.getElementById("filtre-nom").addEventListener("input", filtrer);
+  document.getElementById("filtre-alertes").addEventListener("change", filtrer);
+  filtrer();
+}
+
+// ---------- infobulle ----------
+const bulle = document.getElementById("infobulle");
+function afficherBulle(x, y, titre, rangs, forme) {
+  bulle.replaceChildren(el("div", {class: "titre"}, titre), ...rangs.map(([c, val, nom]) => el("div", {class: "rang"},
+    forme === "rect" ? el("i", {class: "cle-rect", style: `background:${c}`}) : el("i", {class: "cle-ligne", style: `border-color:${c}`}),
+    el("strong", {}, val), nom ? el("span", {class: "nom"}, nom) : null)));
+  bulle.hidden = false;
+  const r = bulle.getBoundingClientRect();
+  let gauche = x + 14, haut = y - r.height - 10;
+  if (gauche + r.width > window.innerWidth - 8) gauche = x - r.width - 14;
+  if (haut < 8) haut = y + 14;
+  bulle.style.left = gauche + "px"; bulle.style.top = haut + "px";
+}
+function cacherBulle() { bulle.hidden = true; }
+function survol(noeud, contenu, forme) {
+  const montrer = ev => {
+    const r = noeud.getBoundingClientRect();
+    const [titre, rangs] = contenu();
+    afficherBulle(ev && ev.clientX != null ? ev.clientX : r.left + r.width / 2, ev && ev.clientY != null ? ev.clientY : r.top, titre, rangs, forme);
+  };
+  noeud.addEventListener("pointermove", montrer);
+  noeud.addEventListener("pointerleave", cacherBulle);
+  noeud.addEventListener("focus", () => montrer(null));
+  noeud.addEventListener("blur", cacherBulle);
+}
+
+// ---------- graphique en lignes ----------
+function graduations(max, n) {
+  const brut = max / n, p = Math.pow(10, Math.floor(Math.log10(brut || 1)));
+  const pas = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= brut) || brut;
+  return Array.from({length: Math.ceil(max / pas) + 1}, (_, i) => i * pas);
+}
+
+function graphique(zone, o) {
+  zone.replaceChildren();
+  if (o.series.length >= 2) zone.append(el("div", {class: "legende"}, o.series.map(s =>
+    el("span", {}, el("i", {class: "cle-ligne", style: `border-color:${s.c}`}), s.nom))));
+  const valeurs = o.series.flatMap(s => s.v).filter(v => v != null);
+  if (!valeurs.length) { zone.append(el("p", {class: "vide"}, "Pas encore de données.")); return; }
+  const W = Math.max(zone.clientWidth || 420, 280), H = 210, m = {g: 56, d: 64, h: 12, b: 26};
+  const max = Math.max(...valeurs, o.reference ? o.reference.v : 0) || 1;
+  const ticks = graduations(max * 1.05, 4), yMax = ticks[ticks.length - 1];
+  const n = o.dates.length;
+  const x = i => n === 1 ? m.g + (W - m.g - m.d) / 2 : m.g + i * (W - m.g - m.d) / (n - 1);
+  const y = v => m.h + (H - m.h - m.b) * (1 - v / yMax);
+  const svg = sv("svg", {viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: "trace", role: "img", tabindex: 0,
+                         "aria-label": o.titre + " : utilisez les flèches gauche et droite pour lire les valeurs"});
+  for (const t of ticks) {
+    svg.append(sv("line", {x1: m.g, x2: W - m.d, y1: y(t), y2: y(t), class: t === 0 ? "axe" : "grille"}));
+    svg.append(texteSvg(m.g - 8, y(t) + 4, o.format(t), "end"));
+  }
+  const reperes = n === 1 ? [0] : n <= 5 ? [...Array(n).keys()] : [0, Math.round((n - 1) / 2), n - 1];
+  for (const i of reperes) svg.append(texteSvg(x(i), H - 8, dateCourte(o.dates[i]),
+    n === 1 ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"));
+  if (o.reference) {
+    svg.append(sv("line", {x1: m.g, x2: W - m.d, y1: y(o.reference.v), y2: y(o.reference.v), class: "reference"}));
+    svg.append(texteSvg(W - m.d, y(o.reference.v) - 6, `${o.reference.nom} ${o.format(o.reference.v)}`, "end"));
+  }
+  const fins = [];
+  for (const s of o.series) {
+    let d = "", stylo = "M";
+    s.v.forEach((v, i) => { if (v == null) { stylo = "M"; return; } d += `${stylo}${x(i).toFixed(1)},${y(v).toFixed(1)} `; stylo = "L"; });
+    if (d) svg.append(sv("path", {d, class: "serie", stroke: s.c}));
+    const der = s.v.map((v, i) => [v, i]).filter(([v]) => v != null).pop();
+    if (der) {
+      svg.append(sv("circle", {cx: x(der[1]), cy: y(der[0]), r: 4, fill: s.c, stroke: "#fff", "stroke-width": 2}));
+      fins.push({y: y(der[0]), x: x(der[1]), txt: o.format(der[0])});
+    }
+  }
+  // Valeur à l'extrémité de chaque ligne, sauf si deux étiquettes se chevauchent (la légende et l'infobulle suffisent).
+  const ys = fins.map(f => f.y).sort((a, b) => a - b);
+  if (ys.every((v, i) => i === 0 || v - ys[i - 1] >= 14)) for (const f of fins) svg.append(texteSvg(f.x + 8, f.y + 4, f.txt));
+  // Curseur et infobulle
+  const curseur = sv("line", {class: "curseur", y1: m.h, y2: H - m.b, visibility: "hidden"});
+  const points = o.series.map(s => sv("circle", {r: 4, fill: s.c, stroke: "#fff", "stroke-width": 2, visibility: "hidden"}));
+  svg.append(curseur, ...points);
+  const capte = sv("rect", {x: 0, y: 0, width: W, height: H, fill: "transparent"});
+  svg.append(capte);
+  let courant = n - 1;
+  const montrer = i => {
+    courant = i;
+    curseur.setAttribute("x1", x(i)); curseur.setAttribute("x2", x(i)); curseur.setAttribute("visibility", "visible");
+    o.series.forEach((s, k) => {
+      const v = s.v[i];
+      points[k].setAttribute("visibility", v == null ? "hidden" : "visible");
+      if (v != null) { points[k].setAttribute("cx", x(i)); points[k].setAttribute("cy", y(v)); }
+    });
+    const r = svg.getBoundingClientRect(), echelle = r.width / W;
+    const yHaut = Math.min(...o.series.map(s => s.v[i]).filter(v => v != null).map(y), H - m.b);
+    afficherBulle(r.left + x(i) * echelle, r.top + yHaut * echelle, dateLongue(o.dates[i]),
+                  o.series.map(s => [s.c, o.format(s.v[i]), o.series.length > 1 ? s.nom : null]), "ligne");
+  };
+  const cacher = () => { curseur.setAttribute("visibility", "hidden"); points.forEach(p => p.setAttribute("visibility", "hidden")); cacherBulle(); };
+  capte.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    let meilleur = 0;
+    for (let i = 1; i < n; i++) if (Math.abs(x(i) - px) < Math.abs(x(meilleur) - px)) meilleur = i;
+    montrer(meilleur);
+  });
+  capte.addEventListener("pointerleave", cacher);
+  svg.addEventListener("focus", () => montrer(courant));
+  svg.addEventListener("blur", cacher);
+  svg.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowLeft") { montrer(Math.max(0, courant - 1)); ev.preventDefault(); }
+    if (ev.key === "ArrowRight") { montrer(Math.min(n - 1, courant + 1)); ev.preventDefault(); }
+  });
+  zone.append(svg);
+}
+
+// ---------- fiche marque ----------
+let ficheCourante = null;
+function rendreFiche(id) {
+  const sc = D.sous_comptes.find(s => s.sous_compte_id === id);
+  const zone = document.getElementById("contenu-fiche");
+  if (!sc) { zone.replaceChildren(el("p", {class: "vide"}, "Aucune marque.")); return; }
+  ficheCourante = id;
+  document.getElementById("choix-marque").value = String(id);
+  const h = D.historique[String(id)] || {dates: []};
+  const al = D.alertes.filter(a => a.sous_compte_id === id);
+  const incomplet = !sc.base_ok || !sc.envois_ok;
+  const seuils = D.seuils || {};
+  const cadres = [
+    {titre: "Base : leads, abonnés, cessés", note: "Selon DATEFIN, nombre de contacts", format: F.compact,
+     series: [{nom: "Leads", c: "var(--s1)", v: h.nb_leads}, {nom: "Abonnés", c: "var(--s2)", v: h.nb_abonnes}, {nom: "Cessés", c: "var(--s3)", v: h.nb_cesses}]},
+    {titre: "Pression sur 30 jours", note: "Emails envoyés par contact", format: F.dec,
+     series: [{nom: "Pression", c: "var(--s1)", v: h.pression_30j}],
+     reference: seuils.pression_max_30j != null ? {v: seuils.pression_max_30j, nom: "Seuil"} : null},
+    {titre: "Ouverture et clic sur 30 jours", note: "Ouvreurs et cliqueurs uniques ÷ emails délivrés", format: F.pct,
+     series: [{nom: "Ouverture", c: "var(--s1)", v: h.taux_ouverture_30j}, {nom: "Clic", c: "var(--s2)", v: h.taux_clic_30j}]},
+    {titre: "Désinscription et hard bounce sur 30 jours", note: "Désinscriptions ÷ délivrés ; hard bounces ÷ envoyés", format: F.pct,
+     series: [{nom: "Désinscription", c: "var(--s1)", v: h.taux_desinscription_30j}, {nom: "Hard bounce", c: "var(--s2)", v: h.taux_hard_bounce_30j}],
+     reference: seuils.hard_bounce_max != null ? {v: seuils.hard_bounce_max, nom: "Seuil hard bounce"} : null},
+  ];
+  const grille = el("div", {class: "graphiques"});
+  zone.replaceChildren(
+    el("div", {class: "entete-fiche"}, el("h3", {}, sc.nom), el("span", {class: "note"}, `${sc.groupe_nom} · sous-compte ${sc.sous_compte_id}`)),
+    incomplet ? el("p", {class: "note"}, "Collecte incomplète cette semaine : " +
+      [!sc.base_ok && "la base", !sc.envois_ok && "les envois"].filter(Boolean).join(" et ") + " n'ont pas pu être lus.") : null,
+    al.length ? el("div", {class: "carte-alerte", style: "margin: 10px 0"}, el("ul", {}, al.map(a => el("li", {},
+      el("span", {class: "pastille", "aria-hidden": "true"}, "!"), el("span", {}, el("strong", {}, a.libelle), " : ", a.message))))) : null,
+    el("div", {class: "tuiles", id: "tuiles-fiche"}),
+    el("p", {class: "note", style: "margin-top:8px"},
+      `Dernière campagne : ${sc.derniere_campagne ? dateLongue(sc.derniere_campagne) : "aucune sur 90 jours"} · ` +
+      `campagnes : ${F.entier(sc.campagnes_7j)} sur 7 j, ${F.entier(sc.campagnes_30j)} sur 30 j, ${F.entier(sc.campagnes_90j)} sur 90 j · ` +
+      `contacts bloqués (blacklist) : ${F.entier(sc.nb_blacklistes)}` +
+      (sc.nb_datefin_invalide ? ` · DATEFIN illisible : ${F.entier(sc.nb_datefin_invalide)}` : "")),
+    el("h3", {}, "Leads par source"), el("div", {id: "sources-fiche"}),
+    grille,
+    el("details", {}, el("summary", {}, "Voir les valeurs semaine par semaine"), el("div", {class: "table-defile"}, tableHistorique(h))));
+  tuiles(document.getElementById("tuiles-fiche"), sc);
+  barreSources(document.getElementById("sources-fiche"), sc);
+  for (const c of cadres) {
+    const boite = el("div", {class: "graphique"}, el("h4", {}, c.titre), el("p", {class: "note"}, c.note), el("div", {}));
+    grille.append(boite);
+    graphique(boite.lastChild, {...c, dates: h.dates});
+  }
+}
+
+function tableHistorique(h) {
+  const cles = ["nb_leads", "nb_abonnes", "nb_cesses", "campagnes_30j", "envoyes_30j", "pression_30j",
+                "taux_ouverture_30j", "taux_clic_30j", "taux_desinscription_30j", "taux_hard_bounce_30j"];
+  return el("table", {},
+    el("thead", {}, el("tr", {}, el("th", {scope: "col"}, "Relevé"), cles.map(c => el("th", {class: "num", scope: "col"}, M[c].lib)))),
+    el("tbody", {}, (h.dates || []).map((d, i) => el("tr", {}, el("td", {}, dateLongue(d)),
+      cles.map(c => el("td", {class: "num"}, F[M[c].f](h[c][i])))))));
+}
+
+function ouvrirFiche(id) {
+  rendreFiche(id);
+  history.replaceState(null, "", "#fiche-" + id);
+  document.getElementById("fiche").scrollIntoView({behavior: "smooth"});
+}
+
+function initFiche() {
+  const sel = document.getElementById("choix-marque");
+  [...D.sous_comptes].sort((a, b) => a.nom.localeCompare(b.nom, "fr"))
+    .forEach(s => sel.append(el("option", {value: String(s.sous_compte_id)}, s.nom)));
+  sel.addEventListener("change", () => rendreFiche(Number(sel.value)));
+  const ancre = /^#fiche-(\d+)$/.exec(location.hash);
+  const premiere = ancre ? Number(ancre[1])
+    : (D.alertes[0] || {}).sous_compte_id || (D.sous_comptes[0] || {}).sous_compte_id;
+  rendreFiche(premiere);
+}
+
+// ---------- démarrage ----------
+entete();
+alertes();
+const g = D.global || {};
+document.getElementById("note-global").textContent = g.nb_sous_comptes
+  ? `${g.nb_sous_comptes} sous-comptes relevés, dont ${g.nb_sous_comptes_complets} lus entièrement.`
+  : "Aucun relevé.";
+tuiles(document.getElementById("tuiles-global"), g);
+barreSources(document.getElementById("sources"), g);
+tableGroupes();
+tableMarques();
+initFiche();
+let attente;
+window.addEventListener("resize", () => {
+  clearTimeout(attente);
+  attente = setTimeout(() => { if (ficheCourante != null) rendreFiche(ficheCourante); barreSources(document.getElementById("sources"), g); }, 200);
+});
+</script>
+</body>
+</html>

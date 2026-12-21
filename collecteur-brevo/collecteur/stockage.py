@@ -3,8 +3,8 @@
 Étages de data/ :
   brut/    instantanés datés des réponses utiles, champs filtrés (aucune donnée personnelle)
   propre/  tables normalisées en Parquet, une ligne par sous-compte (et par segment)
-  vues/    agrégats prêts pour le tableau de bord (étapes suivantes)
-  collecteur.duckdb  base qui expose propre/ et vues/ sous forme de vues SQL
+  vues/    agrégats exportés en Parquet (global, groupes, sous-comptes), lisibles par Power BI
+  collecteur.duckdb  base qui expose propre/ et les vues d'agrégat sous forme de vues SQL
 """
 from __future__ import annotations
 
@@ -57,14 +57,25 @@ def base() -> Path:
     return chemin("collecteur.duckdb")
 
 
-def rafraichir_vues() -> Path:
-    """(Re)crée dans collecteur.duckdb une vue par fichier Parquet de propre/ et vues/."""
+def rafraichir_vues(con: duckdb.DuckDBPyConnection | None = None) -> Path:
+    """(Re)crée dans collecteur.duckdb une vue SQL par table de propre/.
+
+    Un fichier propre/x.parquet donne la vue « x » ; un dossier propre/x/ (un fichier par
+    date de collecte) donne la vue « x » qui réunit toutes les dates.
+    """
     db = base()
-    con = duckdb.connect(str(db))
+    proprietaire = con is None
+    con = con or duckdb.connect(str(db))
     try:
-        for etage in ("propre", "vues"):
-            for f in sorted((dossier_data() / etage).glob("*.parquet")):
-                con.execute(f'CREATE OR REPLACE VIEW "{f.stem}" AS SELECT * FROM read_parquet({_litteral(f)})')
+        propre = dossier_data() / "propre"
+        for f in sorted(propre.glob("*.parquet")):
+            con.execute(f'CREATE OR REPLACE VIEW "{f.stem}" AS SELECT * FROM read_parquet({_litteral(f)})')
+        for d in sorted(x for x in propre.iterdir() if x.is_dir()) if propre.exists() else []:
+            if any(d.glob("*.parquet")):
+                motif = _litteral(d / "*.parquet")
+                con.execute(f'CREATE OR REPLACE VIEW "{d.name}" AS '
+                            f"SELECT * FROM read_parquet({motif}, union_by_name = true)")
     finally:
-        con.close()
+        if proprietaire:
+            con.close()
     return db

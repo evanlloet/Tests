@@ -1,0 +1,48 @@
+# Réglages du collecteur Brevo. Aucun secret ici : les clés sont dans .env.
+# Vous pouvez modifier les valeurs librement ; elles sont relues à chaque lancement.
+
+alertes:
+  # Aucune campagne envoyée depuis N jours.
+  aucun_envoi_jours: 30
+  # Désinscriptions sur 30 jours supérieures à N fois la moyenne des relevés
+  # précédents du même sous-compte (calculée seulement à partir de N relevés).
+  desinscriptions_facteur: 2.0
+  desinscriptions_releves_min: 4
+  # Taux de hard bounce sur 30 jours au-delà duquel on alerte (0.02 = 2 %).
+  hard_bounce_max: 0.02
+  # En dessous de ce nombre d'emails envoyés sur 30 jours, pas d'alerte sur les taux.
+  envois_min_pour_taux: 200
+  # Baisse du nombre de leads sur 4 semaines au-delà de laquelle on alerte (0.10 = 10 %).
+  baisse_leads_max: 0.10
+  # Pression : emails envoyés sur 30 jours par contact. À définir ensemble ;
+  # tant que la valeur est vide (null), l'alerte est désactivée.
+  pression_max_30j: null
+
+collecte:
+  # Sous-comptes collectés en même temps (chacun avec sa propre clé).
+  sous_comptes_en_parallele: 2
+  # Requêtes par seconde au plus, pour chaque clé.
+  requetes_par_seconde: 4
+  # Contacts lus par page (maximum autorisé par Brevo : 1000).
+  taille_page_contacts: 1000
+  # Collecter aussi les sous-comptes marqués inactifs dans Brevo.
+  inclure_inactifs: false
+
+attributs:
+  datefin: DATEFIN
+  codejeu: CODEJEU
+
+cles:
+  # Nom des clés API créées sur chaque sous-compte (étape 2).
+  nom: collecteur-stats
+  # « restricted » = droits limités aux privilèges ci-dessous ; « full » = accès complet.
+  mode: restricted
+  # Noms de ressources à confirmer sur developers.brevo.com avant la création :
+  # le test de la clé pilote dira si ces droits suffisent.
+  privileges:
+    - {resource: contacts, action: read}
+    - {resource: email_campaigns, action: read}
+
+tableau_de_bord:
+  # Nombre de semaines affichées dans les courbes des fiches marque.
+  semaines_historique: 26

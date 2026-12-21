@@ -76,23 +76,46 @@ class ClientBrevo:
         return self._requete("GET", chemin, params=params)
 
     def paginer(
-        self, chemin: str, cle_liste: str, *, taille_page: int = 20, params: dict | None = None
+        self,
+        chemin: str,
+        cle_liste: str,
+        *,
+        taille_page: int = 20,
+        params: dict | None = None,
+        meta: dict | None = None,
     ) -> Iterator[dict]:
-        """Parcourt une liste paginée par offset/limit jusqu'au total annoncé."""
+        """Parcourt une liste paginée par offset/limit jusqu'au total annoncé.
+
+        Si `meta` est fourni, on y range le total annoncé par l'API (`count`) et le nombre de pages.
+        """
         offset = 0
         while True:
             page = self.get(chemin, {**(params or {}), "offset": offset, "limit": taille_page}) or {}
             elements = page.get(cle_liste) or []
+            total = page.get("count")
+            if meta is not None:
+                meta.setdefault("count", total)
+                meta["pages"] = meta.get("pages", 0) + 1
             yield from elements
             if not elements:
                 return
             offset += len(elements)
-            total = page.get("count")
             if isinstance(total, int):
                 if offset >= total:
                     return
             elif len(elements) < taille_page:
                 return
+
+    # -- seule écriture permise ------------------------------------------------
+    def creer_cle_sous_compte(self, sous_compte_id: int, corps: dict) -> dict:
+        """POST /corporate/subAccount/{id}/key : crée une clé API sur un sous-compte.
+
+        Unique écriture de l'outil, appelée seulement par `cles.creer` après accord explicite.
+        Pas de nouvel essai automatique hors 429, pour ne jamais créer deux clés.
+        """
+        return self._requete(
+            "POST", f"corporate/subAccount/{int(sous_compte_id)}/key", json=corps, ecriture_autorisee=True
+        ) or {}
 
     # -- cœur ---------------------------------------------------------------
     def _requete(

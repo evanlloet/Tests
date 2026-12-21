@@ -189,3 +189,23 @@ def afficher(inv: Inventaire) -> str:
         f"Inventaire du {inv.date_inventaire:%d/%m/%Y} ({inv.nb_appels} appels API)\n\n"
         f"{detail}\n\nPar groupe\n\n{resume}\n\nContrôles\n{controles}\n"
     )
+
+
+def charger() -> Inventaire | None:
+    """Dernier inventaire enregistré (data/propre/sous_comptes.parquet), ou None."""
+    import duckdb
+
+    fichier = chemin("propre", "sous_comptes.parquet")
+    if not fichier.exists():
+        return None
+    con = duckdb.connect()
+    try:
+        chemin_sql = str(fichier).replace("'", "''")
+        lignes = con.execute(f"""SELECT sous_compte_id, nom, actif, cree_le, groupes_ids, groupes_noms, date_inventaire
+                                 FROM read_parquet('{chemin_sql}') ORDER BY sous_compte_id""").fetchall()
+    finally:
+        con.close()
+    sous_comptes = [SousCompte(i, n, a, c, list(zip(gi or [], gn or []))) for i, n, a, c, gi, gn, _ in lignes]
+    groupes = {gid: gnom for sc in sous_comptes for gid, gnom in sc.groupes}
+    jour = lignes[0][6] if lignes else date.today()
+    return Inventaire(jour, sous_comptes, dict(sorted(groupes.items(), key=lambda kv: kv[1])))
