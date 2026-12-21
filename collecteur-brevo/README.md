@@ -69,5 +69,9 @@ Les tests simulent l'API : aucune requête ne part vers Brevo.
 ## Avancement
 
 1. Inventaire des sous-comptes et des groupes : **fait, à valider**
-2. Clés « collecteur-stats » des sous-comptes : à faire (création après accord)
-3. Collecte V1 (base, envois, santé) : à faire
+2. Clés « collecteur-stats » des sous-comptes : création après accord
+3. Collecte V1 (base, envois, santé), une ligne datée par sous-compte et par exécution
+4. Vues : global, par groupe, par sous-compte, évolution sur une semaine
+5. Alertes, seuils dans `config.yaml`
+6. Tableau de bord HTML statique
+7. Routine hebdomadaire : `python collecte.py`
